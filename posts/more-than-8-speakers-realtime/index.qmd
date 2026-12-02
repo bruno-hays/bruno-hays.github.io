@@ -1,0 +1,139 @@
+---
+title: "You can stack Nemotron Diarization models to increase the number of speakers"
+author: "Bruno Hays"
+date: "2026-11-29"
+image: der_three_sets.png
+---
+
+[Nemotron 3 Diarization](https://huggingface.co/nvidia/Nemotron-3-Diarization) is NVIDIA's streaming speaker diarization model. It says who speaks when, in real time, and it has 8 output channels. The 9th person to speak in a call has no channel left: their speech is given to someone else, or dropped.
+
+I got past 8 by running two copies of the model on the same audio and editing what each copy remembers. The first copy keeps the first 7 speakers, the second keeps the next 7. There is no training and no second model to recognise voices, and a label is never changed once given. Everything below runs in real time, with 4.64 s of latency.
+
+![Diarization error rate on recordings with more than 8 speakers. Nemotron alone and two copies at 4.64 s of latency; eDIAR, whose labels can change for 10 s; DiariZen, which is not real time (async), for reference.](der_three_sets.png)
+
+On meetings with 9 or 10 people the error rate goes from 26.5% to 22.7%. On clean synthetic conversations with 10 to 14 people it goes from 31.5% to 10.0%, the score of DiariZen, an async system that waits for the whole recording. The gain shrinks when the audio gets harder, because the model then struggles to tell voices apart even with channels to spare.
+
+Code and data: [github.com/bruno-hays/nemotron-diar-stack](https://github.com/bruno-hays/nemotron-diar-stack).
+
+## How Sortformer works
+
+Most diarization systems, like [pyannote](https://github.com/pyannote/pyannote-audio) or [DiariZen](https://github.com/BUTSpeechFIT/DiariZen), compute a voice embedding for each stretch of speech and cluster them. [Sortformer](https://arxiv.org/abs/2409.06656), the family Nemotron 3 Diarization belongs to, instead predicts directly, for every 80 ms frame, which of its output channels are speaking. Channels are sorted by order of arrival: channel 1 is the first voice heard, channel 2 the second, and so on.
+
+To keep the labels stable over a long stream, the [streaming version](https://arxiv.org/abs/2507.18446) re-reads part of the past at every step. Its input is made of three blocks, laid out in time from left to right:
+
+![The streaming input of Sortformer: speaker cache, FIFO queue and the new chunk. Figure 1 of Medennikov et al., *Streaming Sortformer* ([arXiv 2507.18446](https://arxiv.org/abs/2507.18446)), CC BY 4.0. It shows the 4-speaker model with 15 s blocks; Nemotron 3 Diarization has 8 speakers and 21 s blocks.](nvidia/fifo.png)
+
+- **The speaker cache** (green): about 21 seconds of past audio, chosen so that each speaker seen so far keeps a section of their own, in order of arrival.
+- **The FIFO** (blue): the last 21 seconds. Frames that leave it are used to update the cache.
+- **The new chunk** (purple): 4 s of new audio, plus 0.64 s of lookahead in the 4.64 s setting. Shorter chunks give a lower latency, down to 0.32 s.
+
+The model reads the three blocks together and labels the new chunk. The voice in the first section of the cache is speaker 1, so when that voice comes back in the new chunk, it is speaker 1 again.
+
+The model stores no speaker identity anywhere: a label is only the position of a voice in the cache. This is what makes the rest possible. If you edit the cache, you edit the labels.
+
+## Two copies with complementary memories
+
+![The two copies, with the same layout as the figure above. Each copy keeps its own 7 speakers and erases the others from its memory.](two_copies.svg)
+
+Until an 8th speaker appears, one model runs as usual. Then its whole state, the speaker cache and the FIFO, is copied, and each copy erases from it the speakers that are not its own: copy A erases the newcomer, copy B erases speakers 1 to 7 and moves the newcomer to its channel 1. Starting B from a copy matters: it already remembers the newcomer's first second of speech, so it labels them at once. Started empty, B would give its channel 1 to the first voice it hears, which is almost always one of A's speakers. From there both copies read every new chunk:
+
+- **Copy A keeps speakers 1 to 7.** After every step, the frames it gave to channel 8 are erased from its memory. Channel 8 therefore never belongs to anyone and keeps catching any voice that is not one of the 7.
+- **Copy B keeps speakers 8 to 14.** The frames of speakers 1 to 7 are erased from its memory in the same way, so they never take one of its channels.
+- **Arbitration.** When a channel of A and a channel of B are active at the same time, the copy whose channel is more confident about that speech (higher average probability over those frames) keeps it, and the other forgets those frames.
+
+The output is 7 channels from A and up to 7 from B. Recordings with 7 speakers or fewer give exactly the output of the plain model, since the second copy never starts. Once it starts, each step costs two forward passes of a 99M-parameter model.
+
+## Results
+
+Diarization error rate, no collar, overlapped speech scored. Lower is better.
+
+### Real time
+
+The labels come out while people talk, a few seconds behind.
+
+| | Latency | Earnings calls | Joined meetings | Synthetic, clean | Synthetic, noisy room |
+|---|---|---|---|---|---|
+| Nemotron alone | 4.64 s | 21.4% | 26.5% | 31.5% | 44.2% |
+| Two copies | 4.64 s | **20.6%** | **22.7%** | **10.0%** | **42.4%** |
+| eDIAR | 11 s (labels final) | 21.9% | 28.0% | 32.1% | 52.3% |
+
+: {tbl-colwidths="[22,17,15,15,15,16]"}
+
+### Async, for reference
+
+These systems wait for the whole recording before giving any label, so they can look back and forward in time.
+
+| | Latency | Earnings calls | Joined meetings | Synthetic, clean | Synthetic, noisy room |
+|---|---|---|---|---|---|
+| pyannote community-1 | whole recording | 10.2% | 28.7% | 10.3% | 56.4% |
+| DiariZen | whole recording | 11.8% | 17.0% | 10.0% | 48.2% |
+
+: {tbl-colwidths="[22,17,15,15,15,16]"}
+
+- **Earnings calls**: the 31 calls of [Earnings-21](https://arxiv.org/abs/2104.11348) with 9 to 20 speakers (32 h). Not in the model's training data, and never used to design anything here. [Dataset](https://huggingface.co/datasets/Revai/earnings21), published by Rev; the speaker timings come from [Rev's repository](https://github.com/revdotcom/speech-datasets/tree/main/earnings21).
+- **Joined meetings**: pairs of [NOTSOFAR-1](https://arxiv.org/abs/2401.08887) evaluation meetings put end to end, 9 or 10 people (28 recordings, 5.6 h), since no public meeting set has that many people talking. They are artificial: the first group stops talking when the second starts, and the room may change at the join. [Dataset](https://huggingface.co/datasets/BrunoHays/notsofar1-joined-9-10-speakers).
+- **Synthetic**: conversations between 10, 12 or 14 LibriSpeech readers who all talk equally, in two parts: clean (9 recordings, 2.3 h) and in a simulated noisy room (18 recordings, 4.5 h). [Dataset](https://huggingface.co/datasets/BrunoHays/librispeech-10-14-speakers-synthetic).
+
+The two copies are ahead of every real-time system on all three sets. On clean synthetic audio they match both async systems (10.0%, against 10.0% and 10.3%), in the noisy room they are ahead of both, and on the joined meetings they are ahead of pyannote.
+
+The gain follows how much the late speakers talk. Speakers who arrive 8th or later hold 39% of the speech on the synthetic set, 23% on the joined meetings and 11% on earnings calls, where three people do 80% of the talking. Those three already fit in one model, so there is little left to win there.
+
+## Conclusion
+
+Nemotron 3 Diarization stores no speaker identity, so what it remembers can be edited. Two copies with complementary memories take it from 8 to 14 speakers, with no training and no extra model, and it still runs in real time. They are ahead of the plain model and of eDIAR on all three sets, match async DiariZen on clean audio and beat it in the noisy room. The gain is largest when many people talk and the audio is clean, and smallest on hard audio, where the base model already confuses voices.
+
+The rest of this post looks at why it works, where it stops working, and what else I tried.
+
+## Can channel 8 say "this voice is not one of mine"?
+
+The scheme stands on one question: when a new voice arrives, does copy A put it in channel 8, or give it to one of the 7 speakers it holds? If it gives it away, the voice is labelled as the wrong person, and copy B never hears about it.
+
+To measure it, I matched each person in the recording to the output channel that carries most of their speech, one channel per person. The people who are not matched to one of copy A's 7 channels are the late arrivals: their speech should go to copy B. For them, I counted how much of their speech copy A gives to one of its own 7 speakers instead. Only the moments where one person speaks alone are counted. If channel 8 worked perfectly, this would be 0%.
+
+| Set | Late speakers' speech taken by copy A (lower is better) |
+|---|---|
+| [Synthetic](https://huggingface.co/datasets/BrunoHays/librispeech-10-14-speakers-synthetic), clean | 1 to 5% |
+| [Joined meetings](https://huggingface.co/datasets/BrunoHays/notsofar1-joined-9-10-speakers) | 7 to 14% |
+| [Synthetic](https://huggingface.co/datasets/BrunoHays/librispeech-10-14-speakers-synthetic), simulated noisy room | 25 to 53% |
+
+The results follow the same order. On clean audio, where copy A almost always puts a new speaker in its 8th channel, two copies cut the error rate by two thirds (31.5% to 10.0%). On real meetings, where it does so most of the time, they gain 4 points (26.5% to 22.7%). In the noisy room, where it often gives the new speaker to someone it already holds, they gain 2 (44.2% to 42.4%).
+
+The noisy room fails before an 8th channel is even needed. With exactly 8 people talking in that room, Nemotron alone opens only 6.7 of its 8 channels and gives 10.7% of the speech to the wrong person (at 1.04 s of latency). On clean audio, each of the 8 gets a channel. A model that cannot fill its own 8 channels gains nothing from a second copy with 7 more.
+
+So stacking copies works, but it is limited by the base model: on real or noisy audio, Nemotron often gives a new voice to a speaker it already holds instead of opening its 8th channel.
+
+## What if we stack three copies of 5 speakers?
+
+The model handles its first channels better than its last ones. Measured as in the table above, on the noisy-room recordings with long turns: when copy A keeps 4 speakers, it wrongly gives 17% of the other people's speech to one of its own speakers; when it keeps 7, 35%. So each copy could stop earlier: three copies of 5 speakers instead of two copies of 7.
+
+![Diarization error rate at 4.64 s: Nemotron alone, two copies of 7 speakers and three copies of 5. Real meetings with 5 to 7 speakers are the [NOTSOFAR-1](https://huggingface.co/datasets/microsoft/NOTSOFAR) evaluation meetings.](der_three_copies.png)
+
+Past 8 speakers, three copies win everywhere, mostly because fewer voices are confused. But copy A now splits at the 6th speaker, and on real meetings with 6 or 7 people, which two copies of 7 leave alone, splitting costs 5 to 9 points. So three copies of 5 only pay off when the meeting is known to be large, for example from its number of participants.
+
+## eDIAR, another way past 8 speakers
+
+[eDIAR](https://arxiv.org/abs/2611.18529) (Jung, Kim, Lee, Shin and Choo, November 2026) also extends Nemotron without training, in a different way. It keeps Nemotron for who speaks when, and adds a second model, WeSpeaker, that computes voice embeddings. Once all channels are used, it clusters these embeddings inside each channel to split it into several speakers. It runs Nemotron at its 1.04 s setting and can change a label during the following 10 seconds, so its labels are final about 11 s after the speech: later than ours.
+
+I ran its [public code](https://github.com/KyuDan1/eDIAR) with the authors' default settings. On our three sets it does not do better than Nemotron alone, at its own setting (21.5%, 27.4% and 40.5% at 1.04 s). On the earnings calls it never went past 8 speakers; on the synthetic set it found 17 speakers for 12 on a typical recording. To check the run, I rebuilt the VoxConverse part of its paper: the same recordings, from a [public copy](https://huggingface.co/datasets/diarizers-community/voxconverse) of the dataset, each cut to its first 8 minutes as in the paper, scored the same way. There eDIAR does what its paper reports. On the 14 recordings with 9 or more speakers it brings the error rate from 10.4% to 8.3%, and two copies at 4.64 s reach 8.2%. On the same 14 recordings at full length, 3 to 20 minutes, its gain almost disappears (15.3% to 14.4%), while two copies go from 14.6% to 10.3%. eDIAR works on short sessions and fades on long ones, as its authors note. Our recordings last from 12 minutes to an hour and a half. Nemotron saw most of these VoxConverse recordings in training, so all these numbers are optimistic, but they are so for both methods.
+
+![Diarization error rate on the 14 VoxConverse recordings with 9 or more speakers, cut to their first 8 minutes as in the eDIAR paper, and at full length.](der_voxconverse.png)
+
+I found no published work that runs several copies of a fixed-capacity diarization model side by side.
+
+## Other options explored
+
+These were tested with a 12.64 s latency, where the two copies score 22.4% on joined meetings and 31.4% on the whole synthetic set, against 26.5% and 38.8% for Nemotron alone.
+
+**Evicting a speaker.** When all 8 channels are taken, erase the frames of the speaker silent for the longest time and give the channel to the newcomer. If that speaker comes back, give them their old label. On the joined meetings, where the first group never comes back, this is the best option: 17.9%. On the synthetic set, where everyone comes back, it stays at 38.8% even when an oracle says who came back. About 5 seconds of speech are lost at each return, the time for the model to open a channel for a voice it no longer remembers.
+
+**Decoding twice.** Run the model, cut out the audio of the speakers it found, and run it again on what is left. It is the recipe of the [EEND-EDA paper](https://arxiv.org/abs/2106.10654), which reports almost no gain with its own model. With Nemotron it reaches 23.2% on the joined meetings and 33.7% on the synthetic set, less than the two copies (22.7% and 32.4% on the whole synthetic set), and it cannot run in real time.
+
+## At 1 second of latency
+
+The model also runs with 0.72 s chunks, for 1.04 s of latency. Nemotron alone scores the same as at 4.64 s, and the two copies still win on the joined meetings (27.4% to 24.2%) and on clean synthetic audio (32.4% to 13.2%), with smaller gains. On earnings calls they lose (21.5% to 24.3%), and in the noisy room too (44.1% to 47.6%). The likely reason is the arbitration. It decides chunk by chunk, so with 0.72 s chunks instead of 4 s it fires about 5 times as often on earnings calls (about 650 times per call against 125), each time on less audio. When copy B wins on a voice that belongs to copy A, A forgets a little of that voice, and after enough steps B owns it. On earnings calls this happens to the main speakers: 13% of the speech of the three most talkative people ends up on copy B, which counts as confusion.
+
+![Diarization error rate at 1.04 s and 4.64 s of latency, Nemotron alone and two copies.](der_latency.png)
+
+I then tried a stricter rule: when both copies claim the same speech and copy A's channel has already carried 30 s of speech, A keeps it. On earnings calls this removes the loss: 20.6% at 1.04 s, below Nemotron alone, and 18.4% at 4.64 s. On the joined meetings it changes nothing. On the clean synthetic recordings it gives back part of the gain (10.0% to 12.9% at 4.64 s): when copy A wrongly claims a late speaker's speech on a channel it has held for long, it now keeps it. So the rule is a trade-off between recordings dominated by a few voices and recordings where everyone speaks as much. All the other results in this post use the default rule: the copy whose channel is more confident about that speech (higher average probability) keeps it.
+
+![Diarization error rate at 1.04 s and 4.64 s of latency, with the rule that lets copy A keep the voices it has carried for 30 s, against the default rule (the copy whose channel has the higher average probability keeps the speech).](der_hold.png)

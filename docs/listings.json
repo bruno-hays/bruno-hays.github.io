@@ -2,6 +2,7 @@
   {
     "listing": "/index.html",
     "items": [
+      "/posts/more-than-8-speakers-realtime/index.html",
       "/posts/maeb-null-space-audio/index.html",
       "/posts/qwen3-asr-phone-numbers/index.html",
       "/posts/email-reconstruction-cascade/index.html",

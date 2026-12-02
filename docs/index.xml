@@ -10,7 +10,264 @@
 <atom:link href="https://bruno-hays.github.io/index.xml" rel="self" type="application/rss+xml"/>
 <description>Notes from a machine learning engineer</description>
 <generator>quarto-1.11.9</generator>
-<lastBuildDate>Wed, 11 Nov 2026 23:00:00 GMT</lastBuildDate>
+<lastBuildDate>Sat, 28 Nov 2026 23:00:00 GMT</lastBuildDate>
+<item>
+  <title>You can stack Nemotron Diarization models to increase the number of speakers</title>
+  <dc:creator>Bruno Hays</dc:creator>
+  <link>https://bruno-hays.github.io/posts/more-than-8-speakers-realtime/</link>
+  <description><![CDATA[ 
+
+
+
+
+
+<p><a href="https://huggingface.co/nvidia/Nemotron-3-Diarization">Nemotron 3 Diarization</a> is NVIDIA’s streaming speaker diarization model. It says who speaks when, in real time, and it has 8 output channels. The 9th person to speak in a call has no channel left: their speech is given to someone else, or dropped.</p>
+<p>I got past 8 by running two copies of the model on the same audio and editing what each copy remembers. The first copy keeps the first 7 speakers, the second keeps the next 7. There is no training and no second model to recognise voices, and a label is never changed once given. Everything below runs in real time, with 4.64 s of latency.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://bruno-hays.github.io/posts/more-than-8-speakers-realtime/der_three_sets.png" class="img-fluid figure-img"></p>
+<figcaption>Diarization error rate on recordings with more than 8 speakers. Nemotron alone and two copies at 4.64 s of latency; eDIAR, whose labels can change for 10 s; DiariZen, which is not real time (async), for reference.</figcaption>
+</figure>
+</div>
+<p>On meetings with 9 or 10 people the error rate goes from 26.5% to 22.7%. On clean synthetic conversations with 10 to 14 people it goes from 31.5% to 10.0%, the score of DiariZen, an async system that waits for the whole recording. The gain shrinks when the audio gets harder, because the model then struggles to tell voices apart even with channels to spare.</p>
+<p>Code and data: <a href="https://github.com/bruno-hays/nemotron-diar-stack">github.com/bruno-hays/nemotron-diar-stack</a>.</p>
+<section id="how-sortformer-works" class="level2">
+<h2 class="anchored" data-anchor-id="how-sortformer-works">How Sortformer works</h2>
+<p>Most diarization systems, like <a href="https://github.com/pyannote/pyannote-audio">pyannote</a> or <a href="https://github.com/BUTSpeechFIT/DiariZen">DiariZen</a>, compute a voice embedding for each stretch of speech and cluster them. <a href="https://arxiv.org/abs/2409.06656">Sortformer</a>, the family Nemotron 3 Diarization belongs to, instead predicts directly, for every 80 ms frame, which of its output channels are speaking. Channels are sorted by order of arrival: channel 1 is the first voice heard, channel 2 the second, and so on.</p>
+<p>To keep the labels stable over a long stream, the <a href="https://arxiv.org/abs/2507.18446">streaming version</a> re-reads part of the past at every step. Its input is made of three blocks, laid out in time from left to right:</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://bruno-hays.github.io/posts/more-than-8-speakers-realtime/nvidia/fifo.png" class="img-fluid figure-img"></p>
+<figcaption>The streaming input of Sortformer: speaker cache, FIFO queue and the new chunk. Figure 1 of Medennikov et al., <em>Streaming Sortformer</em> (<a href="https://arxiv.org/abs/2507.18446">arXiv 2507.18446</a>), CC BY 4.0. It shows the 4-speaker model with 15 s blocks; Nemotron 3 Diarization has 8 speakers and 21 s blocks.</figcaption>
+</figure>
+</div>
+<ul>
+<li><strong>The speaker cache</strong> (green): about 21 seconds of past audio, chosen so that each speaker seen so far keeps a section of their own, in order of arrival.</li>
+<li><strong>The FIFO</strong> (blue): the last 21 seconds. Frames that leave it are used to update the cache.</li>
+<li><strong>The new chunk</strong> (purple): 4 s of new audio, plus 0.64 s of lookahead in the 4.64 s setting. Shorter chunks give a lower latency, down to 0.32 s.</li>
+</ul>
+<p>The model reads the three blocks together and labels the new chunk. The voice in the first section of the cache is speaker 1, so when that voice comes back in the new chunk, it is speaker 1 again.</p>
+<p>The model stores no speaker identity anywhere: a label is only the position of a voice in the cache. This is what makes the rest possible. If you edit the cache, you edit the labels.</p>
+</section>
+<section id="two-copies-with-complementary-memories" class="level2">
+<h2 class="anchored" data-anchor-id="two-copies-with-complementary-memories">Two copies with complementary memories</h2>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://bruno-hays.github.io/posts/more-than-8-speakers-realtime/two_copies.svg" class="img-fluid figure-img"></p>
+<figcaption>The two copies, with the same layout as the figure above. Each copy keeps its own 7 speakers and erases the others from its memory.</figcaption>
+</figure>
+</div>
+<p>Until an 8th speaker appears, one model runs as usual. Then its whole state, the speaker cache and the FIFO, is copied, and each copy erases from it the speakers that are not its own: copy A erases the newcomer, copy B erases speakers 1 to 7 and moves the newcomer to its channel 1. Starting B from a copy matters: it already remembers the newcomer’s first second of speech, so it labels them at once. Started empty, B would give its channel 1 to the first voice it hears, which is almost always one of A’s speakers. From there both copies read every new chunk:</p>
+<ul>
+<li><strong>Copy A keeps speakers 1 to 7.</strong> After every step, the frames it gave to channel 8 are erased from its memory. Channel 8 therefore never belongs to anyone and keeps catching any voice that is not one of the 7.</li>
+<li><strong>Copy B keeps speakers 8 to 14.</strong> The frames of speakers 1 to 7 are erased from its memory in the same way, so they never take one of its channels.</li>
+<li><strong>Arbitration.</strong> When a channel of A and a channel of B are active at the same time, the copy whose channel is more confident about that speech (higher average probability over those frames) keeps it, and the other forgets those frames.</li>
+</ul>
+<p>The output is 7 channels from A and up to 7 from B. Recordings with 7 speakers or fewer give exactly the output of the plain model, since the second copy never starts. Once it starts, each step costs two forward passes of a 99M-parameter model.</p>
+</section>
+<section id="results" class="level2">
+<h2 class="anchored" data-anchor-id="results">Results</h2>
+<p>Diarization error rate, no collar, overlapped speech scored. Lower is better.</p>
+<section id="real-time" class="level3">
+<h3 class="anchored" data-anchor-id="real-time">Real time</h3>
+<p>The labels come out while people talk, a few seconds behind.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 22%">
+<col style="width: 17%">
+<col style="width: 15%">
+<col style="width: 15%">
+<col style="width: 15%">
+<col style="width: 16%">
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>Latency</th>
+<th>Earnings calls</th>
+<th>Joined meetings</th>
+<th>Synthetic, clean</th>
+<th>Synthetic, noisy room</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Nemotron alone</td>
+<td>4.64 s</td>
+<td>21.4%</td>
+<td>26.5%</td>
+<td>31.5%</td>
+<td>44.2%</td>
+</tr>
+<tr class="even">
+<td>Two copies</td>
+<td>4.64 s</td>
+<td><strong>20.6%</strong></td>
+<td><strong>22.7%</strong></td>
+<td><strong>10.0%</strong></td>
+<td><strong>42.4%</strong></td>
+</tr>
+<tr class="odd">
+<td>eDIAR</td>
+<td>11 s (labels final)</td>
+<td>21.9%</td>
+<td>28.0%</td>
+<td>32.1%</td>
+<td>52.3%</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="async-for-reference" class="level3">
+<h3 class="anchored" data-anchor-id="async-for-reference">Async, for reference</h3>
+<p>These systems wait for the whole recording before giving any label, so they can look back and forward in time.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 22%">
+<col style="width: 17%">
+<col style="width: 15%">
+<col style="width: 15%">
+<col style="width: 15%">
+<col style="width: 16%">
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>Latency</th>
+<th>Earnings calls</th>
+<th>Joined meetings</th>
+<th>Synthetic, clean</th>
+<th>Synthetic, noisy room</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>pyannote community-1</td>
+<td>whole recording</td>
+<td>10.2%</td>
+<td>28.7%</td>
+<td>10.3%</td>
+<td>56.4%</td>
+</tr>
+<tr class="even">
+<td>DiariZen</td>
+<td>whole recording</td>
+<td>11.8%</td>
+<td>17.0%</td>
+<td>10.0%</td>
+<td>48.2%</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Earnings calls</strong>: the 31 calls of <a href="https://arxiv.org/abs/2104.11348">Earnings-21</a> with 9 to 20 speakers (32 h). Not in the model’s training data, and never used to design anything here. <a href="https://huggingface.co/datasets/Revai/earnings21">Dataset</a>, published by Rev; the speaker timings come from <a href="https://github.com/revdotcom/speech-datasets/tree/main/earnings21">Rev’s repository</a>.</li>
+<li><strong>Joined meetings</strong>: pairs of <a href="https://arxiv.org/abs/2401.08887">NOTSOFAR-1</a> evaluation meetings put end to end, 9 or 10 people (28 recordings, 5.6 h), since no public meeting set has that many people talking. They are artificial: the first group stops talking when the second starts, and the room may change at the join. <a href="https://huggingface.co/datasets/BrunoHays/notsofar1-joined-9-10-speakers">Dataset</a>.</li>
+<li><strong>Synthetic</strong>: conversations between 10, 12 or 14 LibriSpeech readers who all talk equally, in two parts: clean (9 recordings, 2.3 h) and in a simulated noisy room (18 recordings, 4.5 h). <a href="https://huggingface.co/datasets/BrunoHays/librispeech-10-14-speakers-synthetic">Dataset</a>.</li>
+</ul>
+<p>The two copies are ahead of every real-time system on all three sets. On clean synthetic audio they match both async systems (10.0%, against 10.0% and 10.3%), in the noisy room they are ahead of both, and on the joined meetings they are ahead of pyannote.</p>
+<p>The gain follows how much the late speakers talk. Speakers who arrive 8th or later hold 39% of the speech on the synthetic set, 23% on the joined meetings and 11% on earnings calls, where three people do 80% of the talking. Those three already fit in one model, so there is little left to win there.</p>
+</section>
+</section>
+<section id="conclusion" class="level2">
+<h2 class="anchored" data-anchor-id="conclusion">Conclusion</h2>
+<p>Nemotron 3 Diarization stores no speaker identity, so what it remembers can be edited. Two copies with complementary memories take it from 8 to 14 speakers, with no training and no extra model, and it still runs in real time. They are ahead of the plain model and of eDIAR on all three sets, match async DiariZen on clean audio and beat it in the noisy room. The gain is largest when many people talk and the audio is clean, and smallest on hard audio, where the base model already confuses voices.</p>
+<p>The rest of this post looks at why it works, where it stops working, and what else I tried.</p>
+</section>
+<section id="can-channel-8-say-this-voice-is-not-one-of-mine" class="level2">
+<h2 class="anchored" data-anchor-id="can-channel-8-say-this-voice-is-not-one-of-mine">Can channel 8 say “this voice is not one of mine”?</h2>
+<p>The scheme stands on one question: when a new voice arrives, does copy A put it in channel 8, or give it to one of the 7 speakers it holds? If it gives it away, the voice is labelled as the wrong person, and copy B never hears about it.</p>
+<p>To measure it, I matched each person in the recording to the output channel that carries most of their speech, one channel per person. The people who are not matched to one of copy A’s 7 channels are the late arrivals: their speech should go to copy B. For them, I counted how much of their speech copy A gives to one of its own 7 speakers instead. Only the moments where one person speaks alone are counted. If channel 8 worked perfectly, this would be 0%.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Set</th>
+<th>Late speakers’ speech taken by copy A (lower is better)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><a href="https://huggingface.co/datasets/BrunoHays/librispeech-10-14-speakers-synthetic">Synthetic</a>, clean</td>
+<td>1 to 5%</td>
+</tr>
+<tr class="even">
+<td><a href="https://huggingface.co/datasets/BrunoHays/notsofar1-joined-9-10-speakers">Joined meetings</a></td>
+<td>7 to 14%</td>
+</tr>
+<tr class="odd">
+<td><a href="https://huggingface.co/datasets/BrunoHays/librispeech-10-14-speakers-synthetic">Synthetic</a>, simulated noisy room</td>
+<td>25 to 53%</td>
+</tr>
+</tbody>
+</table>
+<p>The results follow the same order. On clean audio, where copy A almost always puts a new speaker in its 8th channel, two copies cut the error rate by two thirds (31.5% to 10.0%). On real meetings, where it does so most of the time, they gain 4 points (26.5% to 22.7%). In the noisy room, where it often gives the new speaker to someone it already holds, they gain 2 (44.2% to 42.4%).</p>
+<p>The noisy room fails before an 8th channel is even needed. With exactly 8 people talking in that room, Nemotron alone opens only 6.7 of its 8 channels and gives 10.7% of the speech to the wrong person (at 1.04 s of latency). On clean audio, each of the 8 gets a channel. A model that cannot fill its own 8 channels gains nothing from a second copy with 7 more.</p>
+<p>So stacking copies works, but it is limited by the base model: on real or noisy audio, Nemotron often gives a new voice to a speaker it already holds instead of opening its 8th channel.</p>
+</section>
+<section id="what-if-we-stack-three-copies-of-5-speakers" class="level2">
+<h2 class="anchored" data-anchor-id="what-if-we-stack-three-copies-of-5-speakers">What if we stack three copies of 5 speakers?</h2>
+<p>The model handles its first channels better than its last ones. Measured as in the table above, on the noisy-room recordings with long turns: when copy A keeps 4 speakers, it wrongly gives 17% of the other people’s speech to one of its own speakers; when it keeps 7, 35%. So each copy could stop earlier: three copies of 5 speakers instead of two copies of 7.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://bruno-hays.github.io/posts/more-than-8-speakers-realtime/der_three_copies.png" class="img-fluid figure-img"></p>
+<figcaption>Diarization error rate at 4.64 s: Nemotron alone, two copies of 7 speakers and three copies of 5. Real meetings with 5 to 7 speakers are the <a href="https://huggingface.co/datasets/microsoft/NOTSOFAR">NOTSOFAR-1</a> evaluation meetings.</figcaption>
+</figure>
+</div>
+<p>Past 8 speakers, three copies win everywhere, mostly because fewer voices are confused. But copy A now splits at the 6th speaker, and on real meetings with 6 or 7 people, which two copies of 7 leave alone, splitting costs 5 to 9 points. So three copies of 5 only pay off when the meeting is known to be large, for example from its number of participants.</p>
+</section>
+<section id="ediar-another-way-past-8-speakers" class="level2">
+<h2 class="anchored" data-anchor-id="ediar-another-way-past-8-speakers">eDIAR, another way past 8 speakers</h2>
+<p><a href="https://arxiv.org/abs/2611.18529">eDIAR</a> (Jung, Kim, Lee, Shin and Choo, November 2026) also extends Nemotron without training, in a different way. It keeps Nemotron for who speaks when, and adds a second model, WeSpeaker, that computes voice embeddings. Once all channels are used, it clusters these embeddings inside each channel to split it into several speakers. It runs Nemotron at its 1.04 s setting and can change a label during the following 10 seconds, so its labels are final about 11 s after the speech: later than ours.</p>
+<p>I ran its <a href="https://github.com/KyuDan1/eDIAR">public code</a> with the authors’ default settings. On our three sets it does not do better than Nemotron alone, at its own setting (21.5%, 27.4% and 40.5% at 1.04 s). On the earnings calls it never went past 8 speakers; on the synthetic set it found 17 speakers for 12 on a typical recording. To check the run, I rebuilt the VoxConverse part of its paper: the same recordings, from a <a href="https://huggingface.co/datasets/diarizers-community/voxconverse">public copy</a> of the dataset, each cut to its first 8 minutes as in the paper, scored the same way. There eDIAR does what its paper reports. On the 14 recordings with 9 or more speakers it brings the error rate from 10.4% to 8.3%, and two copies at 4.64 s reach 8.2%. On the same 14 recordings at full length, 3 to 20 minutes, its gain almost disappears (15.3% to 14.4%), while two copies go from 14.6% to 10.3%. eDIAR works on short sessions and fades on long ones, as its authors note. Our recordings last from 12 minutes to an hour and a half. Nemotron saw most of these VoxConverse recordings in training, so all these numbers are optimistic, but they are so for both methods.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://bruno-hays.github.io/posts/more-than-8-speakers-realtime/der_voxconverse.png" class="img-fluid figure-img"></p>
+<figcaption>Diarization error rate on the 14 VoxConverse recordings with 9 or more speakers, cut to their first 8 minutes as in the eDIAR paper, and at full length.</figcaption>
+</figure>
+</div>
+<p>I found no published work that runs several copies of a fixed-capacity diarization model side by side.</p>
+</section>
+<section id="other-options-explored" class="level2">
+<h2 class="anchored" data-anchor-id="other-options-explored">Other options explored</h2>
+<p>These were tested with a 12.64 s latency, where the two copies score 22.4% on joined meetings and 31.4% on the whole synthetic set, against 26.5% and 38.8% for Nemotron alone.</p>
+<p><strong>Evicting a speaker.</strong> When all 8 channels are taken, erase the frames of the speaker silent for the longest time and give the channel to the newcomer. If that speaker comes back, give them their old label. On the joined meetings, where the first group never comes back, this is the best option: 17.9%. On the synthetic set, where everyone comes back, it stays at 38.8% even when an oracle says who came back. About 5 seconds of speech are lost at each return, the time for the model to open a channel for a voice it no longer remembers.</p>
+<p><strong>Decoding twice.</strong> Run the model, cut out the audio of the speakers it found, and run it again on what is left. It is the recipe of the <a href="https://arxiv.org/abs/2106.10654">EEND-EDA paper</a>, which reports almost no gain with its own model. With Nemotron it reaches 23.2% on the joined meetings and 33.7% on the synthetic set, less than the two copies (22.7% and 32.4% on the whole synthetic set), and it cannot run in real time.</p>
+</section>
+<section id="at-1-second-of-latency" class="level2">
+<h2 class="anchored" data-anchor-id="at-1-second-of-latency">At 1 second of latency</h2>
+<p>The model also runs with 0.72 s chunks, for 1.04 s of latency. Nemotron alone scores the same as at 4.64 s, and the two copies still win on the joined meetings (27.4% to 24.2%) and on clean synthetic audio (32.4% to 13.2%), with smaller gains. On earnings calls they lose (21.5% to 24.3%), and in the noisy room too (44.1% to 47.6%). The likely reason is the arbitration. It decides chunk by chunk, so with 0.72 s chunks instead of 4 s it fires about 5 times as often on earnings calls (about 650 times per call against 125), each time on less audio. When copy B wins on a voice that belongs to copy A, A forgets a little of that voice, and after enough steps B owns it. On earnings calls this happens to the main speakers: 13% of the speech of the three most talkative people ends up on copy B, which counts as confusion.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://bruno-hays.github.io/posts/more-than-8-speakers-realtime/der_latency.png" class="img-fluid figure-img"></p>
+<figcaption>Diarization error rate at 1.04 s and 4.64 s of latency, Nemotron alone and two copies.</figcaption>
+</figure>
+</div>
+<p>I then tried a stricter rule: when both copies claim the same speech and copy A’s channel has already carried 30 s of speech, A keeps it. On earnings calls this removes the loss: 20.6% at 1.04 s, below Nemotron alone, and 18.4% at 4.64 s. On the joined meetings it changes nothing. On the clean synthetic recordings it gives back part of the gain (10.0% to 12.9% at 4.64 s): when copy A wrongly claims a late speaker’s speech on a channel it has held for long, it now keeps it. So the rule is a trade-off between recordings dominated by a few voices and recordings where everyone speaks as much. All the other results in this post use the default rule: the copy whose channel is more confident about that speech (higher average probability) keeps it.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://bruno-hays.github.io/posts/more-than-8-speakers-realtime/der_hold.png" class="img-fluid figure-img"></p>
+<figcaption>Diarization error rate at 1.04 s and 4.64 s of latency, with the rule that lets copy A keep the voices it has carried for 30 s, against the default rule (the copy whose channel has the higher average probability keeps the speech).</figcaption>
+</figure>
+</div>
+
+
+</section>
+
+<div id="quarto-appendix" class="default"><section class="quarto-appendix-contents" id="quarto-citation"><h2 class="anchored quarto-appendix-heading">Citation</h2><div><div class="quarto-appendix-secondary-label">BibTeX citation:</div><div class="code-copy-outer-scaffold"><pre class="sourceCode quarto-appendix-bibtex code-with-copy"><code class="sourceCode bibtex">@online{hays2026,
+  author = {Hays, Bruno},
+  title = {You Can Stack {Nemotron} {Diarization} Models to Increase the
+    Number of Speakers},
+  date = {2026-11-29},
+  url = {https://bruno-hays.github.io/posts/more-than-8-speakers-realtime/},
+  langid = {en}
+}
+</code></pre></div><div class="quarto-appendix-secondary-label">For attribution, please cite this work as:</div><div id="ref-hays2026" class="csl-entry quarto-appendix-citeas">
+Hays, Bruno. 2026. <span>“You Can Stack Nemotron Diarization Models to
+Increase the Number of Speakers.”</span> November 29. <a href="https://bruno-hays.github.io/posts/more-than-8-speakers-realtime/">https://bruno-hays.github.io/posts/more-than-8-speakers-realtime/</a>.
+</div></div></section></div> ]]></description>
+  <guid>https://bruno-hays.github.io/posts/more-than-8-speakers-realtime/</guid>
+  <pubDate>Sat, 28 Nov 2026 23:00:00 GMT</pubDate>
+  <media:content url="https://bruno-hays.github.io/posts/more-than-8-speakers-realtime/der_three_sets.png" medium="image" type="image/png" height="63" width="144"/>
+</item>
 <item>
   <title>Audio embeddings forget the voice: recovering it from intermediate layers takes EmbeddingGemma-2 to rank 1 on MAEB</title>
   <dc:creator>Bruno Hays</dc:creator>
@@ -115,7 +372,19 @@
 
 </section>
 
- ]]></description>
+<div id="quarto-appendix" class="default"><section class="quarto-appendix-contents" id="quarto-citation"><h2 class="anchored quarto-appendix-heading">Citation</h2><div><div class="quarto-appendix-secondary-label">BibTeX citation:</div><div class="code-copy-outer-scaffold"><pre class="sourceCode quarto-appendix-bibtex code-with-copy"><code class="sourceCode bibtex">@online{hays2026,
+  author = {Hays, Bruno},
+  title = {Audio Embeddings Forget the Voice: Recovering It from
+    Intermediate Layers Takes {EmbeddingGemma-2} to Rank 1 on {MAEB}},
+  date = {2026-11-12},
+  url = {https://bruno-hays.github.io/posts/maeb-null-space-audio/},
+  langid = {en}
+}
+</code></pre></div><div class="quarto-appendix-secondary-label">For attribution, please cite this work as:</div><div id="ref-hays2026" class="csl-entry quarto-appendix-citeas">
+Hays, Bruno. 2026. <span>“Audio Embeddings Forget the Voice: Recovering
+It from Intermediate Layers Takes EmbeddingGemma-2 to Rank 1 on
+MAEB.”</span> November 12. <a href="https://bruno-hays.github.io/posts/maeb-null-space-audio/">https://bruno-hays.github.io/posts/maeb-null-space-audio/</a>.
+</div></div></section></div> ]]></description>
   <guid>https://bruno-hays.github.io/posts/maeb-null-space-audio/</guid>
   <pubDate>Wed, 11 Nov 2026 23:00:00 GMT</pubDate>
   <media:content url="https://bruno-hays.github.io/posts/maeb-null-space-audio/thumbnail.png" medium="image" type="image/png" height="57" width="144"/>
@@ -319,7 +588,18 @@
 
 </section>
 
- ]]></description>
+<div id="quarto-appendix" class="default"><section class="quarto-appendix-contents" id="quarto-citation"><h2 class="anchored quarto-appendix-heading">Citation</h2><div><div class="quarto-appendix-secondary-label">BibTeX citation:</div><div class="code-copy-outer-scaffold"><pre class="sourceCode quarto-appendix-bibtex code-with-copy"><code class="sourceCode bibtex">@online{hays2026,
+  author = {Hays, Bruno},
+  title = {Cutting {Qwen3-ASR-1.7B’s} Phone-Number Errors by 25\% with
+    Minimal Forgetting},
+  date = {2026-10-26},
+  url = {https://bruno-hays.github.io/posts/qwen3-asr-phone-numbers/},
+  langid = {en}
+}
+</code></pre></div><div class="quarto-appendix-secondary-label">For attribution, please cite this work as:</div><div id="ref-hays2026" class="csl-entry quarto-appendix-citeas">
+Hays, Bruno. 2026. <span>“Cutting Qwen3-ASR-1.7B’s Phone-Number Errors
+by 25% with Minimal Forgetting.”</span> October 26. <a href="https://bruno-hays.github.io/posts/qwen3-asr-phone-numbers/">https://bruno-hays.github.io/posts/qwen3-asr-phone-numbers/</a>.
+</div></div></section></div> ]]></description>
   <guid>https://bruno-hays.github.io/posts/qwen3-asr-phone-numbers/</guid>
   <pubDate>Sun, 25 Oct 2026 23:00:00 GMT</pubDate>
 </item>
@@ -611,7 +891,19 @@ word, so the local part is "dupond". "arobase" -&gt; @, "point" -&gt; '.'.</code
 
 </section>
 
- ]]></description>
+<div id="quarto-appendix" class="default"><section class="quarto-appendix-contents" id="quarto-citation"><h2 class="anchored quarto-appendix-heading">Citation</h2><div><div class="quarto-appendix-secondary-label">BibTeX citation:</div><div class="code-copy-outer-scaffold"><pre class="sourceCode quarto-appendix-bibtex code-with-copy"><code class="sourceCode bibtex">@online{hays2026,
+  author = {Hays, Bruno},
+  title = {How to Fix Dictated Email Addresses Lost in Real Transcripts,
+    at the Cost of a Few Tokens Per Address},
+  date = {2026-08-20},
+  url = {https://bruno-hays.github.io/posts/email-reconstruction-cascade/},
+  langid = {en}
+}
+</code></pre></div><div class="quarto-appendix-secondary-label">For attribution, please cite this work as:</div><div id="ref-hays2026" class="csl-entry quarto-appendix-citeas">
+Hays, Bruno. 2026. <span>“How to Fix Dictated Email Addresses Lost in
+Real Transcripts, at the Cost of a Few Tokens Per Address.”</span>
+August 20. <a href="https://bruno-hays.github.io/posts/email-reconstruction-cascade/">https://bruno-hays.github.io/posts/email-reconstruction-cascade/</a>.
+</div></div></section></div> ]]></description>
   <guid>https://bruno-hays.github.io/posts/email-reconstruction-cascade/</guid>
   <pubDate>Wed, 19 Aug 2026 22:00:00 GMT</pubDate>
 </item>
@@ -718,7 +1010,17 @@ word, so the local part is "dupond". "arobase" -&gt; @, "point" -&gt; '.'.</code
 
 </section>
 
- ]]></description>
+<div id="quarto-appendix" class="default"><section class="quarto-appendix-contents" id="quarto-citation"><h2 class="anchored quarto-appendix-heading">Citation</h2><div><div class="quarto-appendix-secondary-label">BibTeX citation:</div><div class="code-copy-outer-scaffold"><pre class="sourceCode quarto-appendix-bibtex code-with-copy"><code class="sourceCode bibtex">@online{hays2026,
+  author = {Hays, Bruno},
+  title = {Real-Time Multilingual {ASR:} Route Between Small Models},
+  date = {2026-05-29},
+  url = {https://bruno-hays.github.io/posts/realtime-multilingual-asr-router/},
+  langid = {en}
+}
+</code></pre></div><div class="quarto-appendix-secondary-label">For attribution, please cite this work as:</div><div id="ref-hays2026" class="csl-entry quarto-appendix-citeas">
+Hays, Bruno. 2026. <span>“Real-Time Multilingual ASR: Route Between
+Small Models.”</span> May 29. <a href="https://bruno-hays.github.io/posts/realtime-multilingual-asr-router/">https://bruno-hays.github.io/posts/realtime-multilingual-asr-router/</a>.
+</div></div></section></div> ]]></description>
   <guid>https://bruno-hays.github.io/posts/realtime-multilingual-asr-router/</guid>
   <pubDate>Thu, 28 May 2026 22:00:00 GMT</pubDate>
   <media:content url="https://raw.githubusercontent.com/gladiaio/realtime-multilingual-asr-router/main/assets/code-switching.png" medium="image" type="image/png"/>

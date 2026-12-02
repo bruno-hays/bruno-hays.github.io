@@ -6,3 +6,6 @@ freeze: true
 
 # Enable banner style title blocks
 title-block-banner: true
+
+# citation block (BibTeX + text) at the end of every post
+citation: true

@@ -2,26 +2,30 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://bruno-hays.github.io/about.html</loc>
-    <lastmod>2026-11-12T19:23:30.258Z</lastmod>
+    <lastmod>2026-11-12T17:38:48.203Z</lastmod>
   </url>
   <url>
     <loc>https://bruno-hays.github.io/posts/qwen3-asr-phone-numbers/index.html</loc>
-    <lastmod>2026-11-12T19:23:30.271Z</lastmod>
-  </url>
-  <url>
-    <loc>https://bruno-hays.github.io/posts/maeb-null-space-audio/index.html</loc>
-    <lastmod>2026-11-12T19:23:30.273Z</lastmod>
-  </url>
-  <url>
-    <loc>https://bruno-hays.github.io/posts/realtime-multilingual-asr-router/index.html</loc>
-    <lastmod>2026-11-12T19:23:30.267Z</lastmod>
+    <lastmod>2026-11-12T19:23:44.752Z</lastmod>
   </url>
   <url>
     <loc>https://bruno-hays.github.io/posts/email-reconstruction-cascade/index.html</loc>
-    <lastmod>2026-11-12T19:23:30.269Z</lastmod>
+    <lastmod>2026-11-12T19:23:44.751Z</lastmod>
+  </url>
+  <url>
+    <loc>https://bruno-hays.github.io/posts/realtime-multilingual-asr-router/index.html</loc>
+    <lastmod>2026-11-12T19:23:44.752Z</lastmod>
+  </url>
+  <url>
+    <loc>https://bruno-hays.github.io/posts/maeb-null-space-audio/index.html</loc>
+    <lastmod>2026-11-12T19:23:44.751Z</lastmod>
+  </url>
+  <url>
+    <loc>https://bruno-hays.github.io/posts/more-than-8-speakers-realtime/index.html</loc>
+    <lastmod>2026-12-02T11:36:47.971Z</lastmod>
   </url>
   <url>
     <loc>https://bruno-hays.github.io/index.html</loc>
-    <lastmod>2026-11-12T19:23:20.508Z</lastmod>
+    <lastmod>2026-11-09T18:05:44.438Z</lastmod>
   </url>
 </urlset>
