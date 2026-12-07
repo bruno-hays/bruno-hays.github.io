@@ -1,6 +1,8 @@
 project:
   type: website
   output-dir: docs
+  resources:
+    - googled0f079360ad8cd78.html
 
 website:
   description: "Notes from a machine learning engineer: speech recognition, speaker diarization, audio embeddings, real-time ASR"
