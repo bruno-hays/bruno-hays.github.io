@@ -1,5 +1,6 @@
 ---
 title: "You can stack Nemotron Diarization models to increase the number of speakers"
+description: "Nemotron 3 Diarization tracks 8 speakers in real time. Running two copies and editing what each remembers handles 9 to 14 speakers, with no training and no additional latency."
 author: "Bruno Hays"
 date: "2026-11-29"
 image: der_three_sets.png

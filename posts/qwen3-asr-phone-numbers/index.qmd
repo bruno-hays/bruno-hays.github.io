@@ -1,7 +1,9 @@
 ---
 title: "Cutting Qwen3-ASR-1.7B's phone-number errors by 25% with minimal forgetting"
+description: "Qwen3-ASR-1.7B gets 29% of phone numbers wrong on real calls. A masked SFT followed by re-distillation cuts the errors to 20%, on par with ElevenLabs, without hurting everyday WER."
 author: "Bruno Hays"
 date: "2026-10-26"
+image: phone_error.png
 ---
 
 On real phone calls in seven languages, Qwen3-ASR-1.7B gets 29% of the phone numbers wrong, against 23% for AssemblyAI and 21% for ElevenLabs.

@@ -1,7 +1,9 @@
 ---
 title: "How to fix dictated email addresses lost in real transcripts, at the cost of a few tokens per address"
+description: "Callers spell, correct and dictate email addresses as words. A cascade that reconstructs the address costs a few tokens per address and recovers what plain ASR loses."
 author: "Bruno Hays"
 date: "2026-08-20"
+image: oob_accuracy.png
 ---
 
 On phone calls, people dictate their email address the way they would to another person: they spell it, correct themselves, give digits and separators as words. A speech recognizer returns the words it heard, and turning them into an address is a separate problem.

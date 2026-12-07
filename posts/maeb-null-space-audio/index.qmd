@@ -1,5 +1,6 @@
 ---
 title: "Audio embeddings forget the voice: recovering it from intermediate layers takes EmbeddingGemma-2 to rank 1 on MAEB"
+description: "Audio embeddings keep what was said and drop the voice. Writing intermediate-layer features into unused dimensions takes EmbeddingGemma-2 from 49.3% to 54.4% on MAEB, rank 1, with no training."
 author: "Bruno Hays"
 date: "2026-11-12"
 image: thumbnail.png

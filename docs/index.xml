@@ -8,7 +8,14 @@
 <title>Bruno Hays</title>
 <link>https://bruno-hays.github.io/</link>
 <atom:link href="https://bruno-hays.github.io/index.xml" rel="self" type="application/rss+xml"/>
-<description>Notes from a machine learning engineer</description>
+<description>Notes from a machine learning engineer: speech recognition, speaker diarization, audio embeddings, real-time ASR</description>
+<image>
+<url>https://bruno-hays.github.io/profile.jpg</url>
+<title>Bruno Hays</title>
+<link>https://bruno-hays.github.io/</link>
+<height>144</height>
+<width>144</width>
+</image>
 <generator>quarto-1.11.9</generator>
 <lastBuildDate>Sat, 28 Nov 2026 23:00:00 GMT</lastBuildDate>
 <item>
@@ -602,6 +609,7 @@ by 25% with Minimal Forgetting.”</span> October 26. <a href="https://bruno-hay
 </div></div></section></div> ]]></description>
   <guid>https://bruno-hays.github.io/posts/qwen3-asr-phone-numbers/</guid>
   <pubDate>Sun, 25 Oct 2026 23:00:00 GMT</pubDate>
+  <media:content url="https://bruno-hays.github.io/posts/qwen3-asr-phone-numbers/phone_error.png" medium="image" type="image/png" height="74" width="144"/>
 </item>
 <item>
   <title>How to fix dictated email addresses lost in real transcripts, at the cost of a few tokens per address</title>
@@ -906,6 +914,7 @@ August 20. <a href="https://bruno-hays.github.io/posts/email-reconstruction-casc
 </div></div></section></div> ]]></description>
   <guid>https://bruno-hays.github.io/posts/email-reconstruction-cascade/</guid>
   <pubDate>Wed, 19 Aug 2026 22:00:00 GMT</pubDate>
+  <media:content url="https://bruno-hays.github.io/posts/email-reconstruction-cascade/oob_accuracy.png" medium="image" type="image/png" height="86" width="144"/>
 </item>
 <item>
   <title>Real-time multilingual ASR: route between small models</title>

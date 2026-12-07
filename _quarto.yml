@@ -3,9 +3,13 @@ project:
   output-dir: docs
 
 website:
-  description: "Notes from a machine learning engineer"
+  description: "Notes from a machine learning engineer: speech recognition, speaker diarization, audio embeddings, real-time ASR"
   site-url: https://bruno-hays.github.io
   title: "Bruno Hays"
+  image: profile.jpg
+  open-graph: true
+  twitter-card:
+    card-style: summary_large_image
   navbar:
     right:
       - about.qmd
@@ -13,6 +17,7 @@ website:
         href: https://github.com/bruno-hays
 format:
   html:
+    canonical-url: true
     theme:
       - cosmo
       - brand

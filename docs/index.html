@@ -131,7 +131,16 @@ window.Quarto = {
 </script>
 
 <link rel="stylesheet" href="styles.css">
-<link rel="alternate" type="application/rss+xml" title="Bruno Hays" href="index.xml" data-external="1"></head>
+<link rel="alternate" type="application/rss+xml" title="Bruno Hays" href="index.xml" data-external="1"><meta property="og:title" content="Articles – Bruno Hays">
+<meta property="og:image" content="https://bruno-hays.github.io/posts/maeb-null-space-audio/thumbnail.png">
+<meta property="og:site_name" content="Bruno Hays">
+<meta property="og:image:height" content="376">
+<meta property="og:image:width" content="956">
+<meta name="twitter:title" content="Articles – Bruno Hays">
+<meta name="twitter:image" content="https://bruno-hays.github.io/posts/maeb-null-space-audio/thumbnail.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://bruno-hays.github.io/">
+</head>
 
 <body class="nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
 
@@ -200,7 +209,7 @@ window.Quarto = {
 
 <div class="quarto-listing quarto-listing-container-default" id="listing-listing">
 <div class="list quarto-listing-default">
-<div class="quarto-post image-right" data-index="0" data-listing-date-sort="1795906800000" data-listing-file-modified-sort="1796211407971" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="14" data-listing-word-count-sort="2694">
+<div class="quarto-post image-right" data-index="0" data-listing-date-sort="1795906800000" data-listing-file-modified-sort="1796661721053" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="14" data-listing-word-count-sort="2694">
 <div class="thumbnail"><a href="./posts/more-than-8-speakers-realtime/index.html" class="no-external-icon">
 
 <img loading="lazy" src="./posts/more-than-8-speakers-realtime/der_three_sets.png" class="thumbnail-image">
@@ -212,7 +221,7 @@ window.Quarto = {
 </h3>
 <div class="listing-description">
 <a href="./posts/more-than-8-speakers-realtime/index.html" class="no-external-icon">
-Nemotron 3 Diarization is NVIDIA’s streaming speaker diarization model. It says who speaks when, in real time, and it has 8 output channels. The 9th person to speak in a…
+<p>Nemotron 3 Diarization tracks 8 speakers in real time. Running two copies and editing what each remembers handles 9 to 14 speakers, with no training and no additional latency.</p>
 </a>
 </div>
 </div>
@@ -227,7 +236,7 @@ Bruno Hays
 </a>
 </div>
 </div>
-<div class="quarto-post image-right" data-index="1" data-listing-date-sort="1794438000000" data-listing-file-modified-sort="1794511424751" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="5" data-listing-word-count-sort="856">
+<div class="quarto-post image-right" data-index="1" data-listing-date-sort="1794438000000" data-listing-file-modified-sort="1796661190602" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="5" data-listing-word-count-sort="856">
 <div class="thumbnail"><a href="./posts/maeb-null-space-audio/index.html" class="no-external-icon">
 
 <img loading="lazy" src="./posts/maeb-null-space-audio/thumbnail.png" class="thumbnail-image">
@@ -239,7 +248,7 @@ Bruno Hays
 </h3>
 <div class="listing-description">
 <a href="./posts/maeb-null-space-audio/index.html" class="no-external-icon">
-Audio encoders aligned to text keep what was said and progressively throw away how it was said: the voice, the pitch, the emotion. That information is still there in their…
+<p>Audio embeddings keep what was said and drop the voice. Writing intermediate-layer features into unused dimensions takes EmbeddingGemma-2 from 49.3% to 54.4% on MAEB, rank 1, with no training.</p>
 </a>
 </div>
 </div>
@@ -254,10 +263,10 @@ Bruno Hays
 </a>
 </div>
 </div>
-<div class="quarto-post image-right" data-index="2" data-listing-date-sort="1792969200000" data-listing-file-modified-sort="1794511424752" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="7" data-listing-word-count-sort="1363">
+<div class="quarto-post image-right" data-index="2" data-listing-date-sort="1792969200000" data-listing-file-modified-sort="1796661190602" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="7" data-listing-word-count-sort="1363">
 <div class="thumbnail"><a href="./posts/qwen3-asr-phone-numbers/index.html" class="no-external-icon">
 
-<p class="card-img-top"><img loading='lazy' src="posts/qwen3-asr-phone-numbers/phone_error.png"  class="thumbnail-image card-img"/></p>
+<img loading="lazy" src="./posts/qwen3-asr-phone-numbers/phone_error.png" class="thumbnail-image">
 
 </a></div>
 <div class="body">
@@ -266,7 +275,7 @@ Bruno Hays
 </h3>
 <div class="listing-description">
 <a href="./posts/qwen3-asr-phone-numbers/index.html" class="no-external-icon">
-On real phone calls in seven languages, Qwen3-ASR-1.7B gets 29% of the phone numbers wrong, against 23% for AssemblyAI and 21% for ElevenLabs.
+<p>Qwen3-ASR-1.7B gets 29% of phone numbers wrong on real calls. A masked SFT followed by re-distillation cuts the errors to 20%, on par with ElevenLabs, without hurting everyday WER.</p>
 </a>
 </div>
 </div>
@@ -281,10 +290,10 @@ Bruno Hays
 </a>
 </div>
 </div>
-<div class="quarto-post image-right" data-index="3" data-listing-date-sort="1787176800000" data-listing-file-modified-sort="1794511424751" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="11" data-listing-word-count-sort="2053">
+<div class="quarto-post image-right" data-index="3" data-listing-date-sort="1787176800000" data-listing-file-modified-sort="1796661190602" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="11" data-listing-word-count-sort="2053">
 <div class="thumbnail"><a href="./posts/email-reconstruction-cascade/index.html" class="no-external-icon">
 
-<p class="card-img-top"><img loading='lazy' src="posts/email-reconstruction-cascade/oob_accuracy.png"  class="thumbnail-image card-img"/></p>
+<img loading="lazy" src="./posts/email-reconstruction-cascade/oob_accuracy.png" class="thumbnail-image">
 
 </a></div>
 <div class="body">
@@ -293,7 +302,7 @@ Bruno Hays
 </h3>
 <div class="listing-description">
 <a href="./posts/email-reconstruction-cascade/index.html" class="no-external-icon">
-On phone calls, people dictate their email address the way they would to another person: they spell it, correct themselves, give digits and separators as words. A speech…
+<p>Callers spell, correct and dictate email addresses as words. A cascade that reconstructs the address costs a few tokens per address and recovers what plain ASR loses.</p>
 </a>
 </div>
 </div>
