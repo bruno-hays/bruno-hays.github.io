@@ -1,9 +1,12 @@
 ---
-title: "You can stack Nemotron Diarization models to increase the number of speakers"
+title: "More than 8 speakers in real time: stacking Nemotron Diarization models"
 description: "Nemotron 3 Diarization tracks 8 speakers in real time. Running two copies and editing what each remembers handles 9 to 14 speakers, with no training and no additional latency."
 author: "Bruno Hays"
 date: "2026-11-29"
 image: der_three_sets.png
+include-in-header:
+  - text: |
+      <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "More than 8 speakers in real time: stacking Nemotron Diarization models", "description": "Nemotron 3 Diarization tracks 8 speakers in real time. Running two copies and editing what each remembers handles 9 to 14 speakers, with no training and no additional latency.", "datePublished": "2026-11-29", "author": {"@type": "Person", "name": "Bruno Hays", "url": "https://bruno-hays.github.io/about.html"}, "mainEntityOfPage": "https://bruno-hays.github.io/posts/more-than-8-speakers-realtime/", "image": "https://bruno-hays.github.io/posts/more-than-8-speakers-realtime/der_three_sets.png"}</script>
 ---
 
 [Nemotron 3 Diarization](https://huggingface.co/nvidia/Nemotron-3-Diarization) is NVIDIA's streaming speaker diarization model. It says who speaks when, in real time, and it has 8 output channels. The 9th person to speak in a call has no channel left: their speech is given to someone else, or dropped.
@@ -138,3 +141,8 @@ The model also runs with 0.72 s chunks, for 1.04 s of latency. Nemotron alone sc
 I then tried a stricter rule: when both copies claim the same speech and copy A's channel has already carried 30 s of speech, A keeps it. On earnings calls this removes the loss: 20.6% at 1.04 s, below Nemotron alone, and 18.4% at 4.64 s. On the joined meetings it changes nothing. On the clean synthetic recordings it gives back part of the gain (10.0% to 12.9% at 4.64 s): when copy A wrongly claims a late speaker's speech on a channel it has held for long, it now keeps it. So the rule is a trade-off between recordings dominated by a few voices and recordings where everyone speaks as much. All the other results in this post use the default rule: the copy whose channel is more confident about that speech (higher average probability) keeps it.
 
 ![Diarization error rate at 1.04 s and 4.64 s of latency, with the rule that lets copy A keep the voices it has carried for 30 s, against the default rule (the copy whose channel has the higher average probability keeps the speech).](der_hold.png)
+
+## Related posts
+
+- [Real-time multilingual ASR: route between small models](../realtime-multilingual-asr-router/)
+- [Audio embeddings forget the voice: recovering it from intermediate layers takes EmbeddingGemma-2 to rank 1 on MAEB](../maeb-null-space-audio/)

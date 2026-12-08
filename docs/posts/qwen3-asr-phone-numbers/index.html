@@ -77,6 +77,7 @@ ul.task-list li input[type="checkbox"] {
     "search-label": "Search"
   }
 }</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Cutting Qwen3-ASR-1.7B's phone-number errors by 25% with minimal forgetting", "description": "Qwen3-ASR-1.7B gets 29% of phone numbers wrong on real calls. A masked SFT followed by re-distillation cuts the errors to 20%, on par with ElevenLabs, without hurting everyday WER.", "datePublished": "2026-10-26", "author": {"@type": "Person", "name": "Bruno Hays", "url": "https://bruno-hays.github.io/about.html"}, "mainEntityOfPage": "https://bruno-hays.github.io/posts/qwen3-asr-phone-numbers/", "image": "https://bruno-hays.github.io/posts/qwen3-asr-phone-numbers/phone_error.png"}</script>
 
 
 <link rel="stylesheet" href="../../styles.css">
@@ -356,6 +357,13 @@ ul.task-list li input[type="checkbox"] {
 </tbody>
 </table>
 <p>The degradation is very small, at most 0.5 points per language on the public datasets. Russian was not part of the training and does not move at all, which shows the model did not forget outside the languages it was trained on.</p>
+</section>
+<section id="related-posts" class="level2">
+<h2 class="anchored" data-anchor-id="related-posts">Related posts</h2>
+<ul>
+<li><a href="../email-reconstruction-cascade/">How to fix dictated email addresses lost in real transcripts, at the cost of a few tokens per address</a></li>
+<li><a href="../realtime-multilingual-asr-router/">Real-time multilingual ASR: route between small models</a></li>
+</ul>
 
 
 </section>

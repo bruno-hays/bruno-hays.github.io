@@ -4,6 +4,9 @@ description: "Streaming ASR falls apart at language switches. Instead of scaling
 author: "Bruno Hays"
 date: "2026-05-29"
 image: https://raw.githubusercontent.com/gladiaio/realtime-multilingual-asr-router/main/assets/code-switching.png
+include-in-header:
+  - text: |
+      <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Real-time multilingual ASR: route between small models", "description": "Streaming ASR falls apart at language switches. Instead of scaling one multilingual model, route between ~100M monolingual ones and roll back when the language changes.", "datePublished": "2026-05-29", "author": {"@type": "Person", "name": "Bruno Hays", "url": "https://bruno-hays.github.io/about.html"}, "mainEntityOfPage": "https://bruno-hays.github.io/posts/realtime-multilingual-asr-router/", "image": "https://raw.githubusercontent.com/gladiaio/realtime-multilingual-asr-router/main/assets/code-switching.png"}</script>
 ---
 
 Real-time speech recognition struggles with language switches. After a switch, models tend to produce gibberish until they register the new language, translate instead of transcribing, or drop whole passages. The usual fix is a bigger multilingual model, but every added language pushes it further out of reach of CPU-only deployments.
@@ -56,3 +59,8 @@ Language switches inside a sentence, like Spanglish, happen faster than the VAD 
 ## Scaling to more languages
 
 Adding a language only means dropping in another public model. Any online transducer supported by sherpa-onnx works, so the approach can cover many languages without growing any single model or its per-stream CPU cost.
+
+## Related posts
+
+- [More than 8 speakers in real time: stacking Nemotron Diarization models](../more-than-8-speakers-realtime/)
+- [Cutting Qwen3-ASR-1.7B's phone-number errors by 25% with minimal forgetting](../qwen3-asr-phone-numbers/)

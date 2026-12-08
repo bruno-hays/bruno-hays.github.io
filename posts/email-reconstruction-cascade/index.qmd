@@ -4,6 +4,9 @@ description: "Callers spell, correct and dictate email addresses as words. A cas
 author: "Bruno Hays"
 date: "2026-08-20"
 image: oob_accuracy.png
+include-in-header:
+  - text: |
+      <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "How to fix dictated email addresses lost in real transcripts, at the cost of a few tokens per address", "description": "Callers spell, correct and dictate email addresses as words. A cascade that reconstructs the address costs a few tokens per address and recovers what plain ASR loses.", "datePublished": "2026-08-20", "author": {"@type": "Person", "name": "Bruno Hays", "url": "https://bruno-hays.github.io/about.html"}, "mainEntityOfPage": "https://bruno-hays.github.io/posts/email-reconstruction-cascade/", "image": "https://bruno-hays.github.io/posts/email-reconstruction-cascade/oob_accuracy.png"}</script>
 ---
 
 On phone calls, people dictate their email address the way they would to another person: they spell it, correct themselves, give digits and separators as words. A speech recognizer returns the words it heard, and turning them into an address is a separate problem.
@@ -171,3 +174,8 @@ The cascade is 16 points above the regexp and 3 below the target. The gain is la
 ## Inline replacement
 
 Because the tagger gives the position of every fragment, the reconstructed address replaces only the dictated words in the transcript, and the rest of the call is untouched. On calls without any email (averaging 10 minutes), the change in word error rate is 0.003%, and only 0.1% of them get a wrong replacement. On calls with an email, the spelled fragments, about 4 words at the median, collapse into one address token.
+
+## Related posts
+
+- [Cutting Qwen3-ASR-1.7B's phone-number errors by 25% with minimal forgetting](../qwen3-asr-phone-numbers/)
+- [Real-time multilingual ASR: route between small models](../realtime-multilingual-asr-router/)

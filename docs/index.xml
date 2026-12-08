@@ -19,7 +19,7 @@
 <generator>quarto-1.11.9</generator>
 <lastBuildDate>Sat, 28 Nov 2026 23:00:00 GMT</lastBuildDate>
 <item>
-  <title>You can stack Nemotron Diarization models to increase the number of speakers</title>
+  <title>More than 8 speakers in real time: stacking Nemotron Diarization models</title>
   <dc:creator>Bruno Hays</dc:creator>
   <link>https://bruno-hays.github.io/posts/more-than-8-speakers-realtime/</link>
   <description><![CDATA[ 
@@ -255,21 +255,28 @@
 <figcaption>Diarization error rate at 1.04 s and 4.64 s of latency, with the rule that lets copy A keep the voices it has carried for 30 s, against the default rule (the copy whose channel has the higher average probability keeps the speech).</figcaption>
 </figure>
 </div>
+</section>
+<section id="related-posts" class="level2">
+<h2 class="anchored" data-anchor-id="related-posts">Related posts</h2>
+<ul>
+<li><a href="../realtime-multilingual-asr-router/">Real-time multilingual ASR: route between small models</a></li>
+<li><a href="../maeb-null-space-audio/">Audio embeddings forget the voice: recovering it from intermediate layers takes EmbeddingGemma-2 to rank 1 on MAEB</a></li>
+</ul>
 
 
 </section>
 
 <div id="quarto-appendix" class="default"><section class="quarto-appendix-contents" id="quarto-citation"><h2 class="anchored quarto-appendix-heading">Citation</h2><div><div class="quarto-appendix-secondary-label">BibTeX citation:</div><div class="code-copy-outer-scaffold"><pre class="sourceCode quarto-appendix-bibtex code-with-copy"><code class="sourceCode bibtex">@online{hays2026,
   author = {Hays, Bruno},
-  title = {You Can Stack {Nemotron} {Diarization} Models to Increase the
-    Number of Speakers},
+  title = {More Than 8 Speakers in Real Time: Stacking {Nemotron}
+    {Diarization} Models},
   date = {2026-11-29},
   url = {https://bruno-hays.github.io/posts/more-than-8-speakers-realtime/},
   langid = {en}
 }
 </code></pre></div><div class="quarto-appendix-secondary-label">For attribution, please cite this work as:</div><div id="ref-hays2026" class="csl-entry quarto-appendix-citeas">
-Hays, Bruno. 2026. <span>“You Can Stack Nemotron Diarization Models to
-Increase the Number of Speakers.”</span> November 29. <a href="https://bruno-hays.github.io/posts/more-than-8-speakers-realtime/">https://bruno-hays.github.io/posts/more-than-8-speakers-realtime/</a>.
+Hays, Bruno. 2026. <span>“More Than 8 Speakers in Real Time: Stacking
+Nemotron Diarization Models.”</span> November 29. <a href="https://bruno-hays.github.io/posts/more-than-8-speakers-realtime/">https://bruno-hays.github.io/posts/more-than-8-speakers-realtime/</a>.
 </div></div></section></div> ]]></description>
   <guid>https://bruno-hays.github.io/posts/more-than-8-speakers-realtime/</guid>
   <pubDate>Sat, 28 Nov 2026 23:00:00 GMT</pubDate>
@@ -375,6 +382,13 @@ Increase the Number of Speakers.”</span> November 29. <a href="https://bruno-h
 <li><strong>No Matryoshka truncation for audio.</strong> EmbeddingGemma-2 is trained so that its embedding can be cut to its first 512, 256 or 128 dimensions, for cheaper storage and search. The added acoustic part is spread over all 768 coordinates and only stays separate from the text directions when it is complete. Truncated audio embeddings would lose part of it, so audio needs all 768 dimensions.</li>
 </ul>
 <p>The model is on Hugging Face as <a href="https://huggingface.co/BrunoHays/embeddinggemma-2-nullspace-audio">BrunoHays/embeddinggemma-2-nullspace-audio</a>, with the per-task results for all 30 tasks. The official ranking is on the <a href="https://mteb-leaderboard.hf.space/benchmark/MAEB(v1)">MAEB leaderboard</a>.</p>
+</section>
+<section id="related-posts" class="level2">
+<h2 class="anchored" data-anchor-id="related-posts">Related posts</h2>
+<ul>
+<li><a href="../more-than-8-speakers-realtime/">More than 8 speakers in real time: stacking Nemotron Diarization models</a></li>
+<li><a href="../qwen3-asr-phone-numbers/">Cutting Qwen3-ASR-1.7B’s phone-number errors by 25% with minimal forgetting</a></li>
+</ul>
 
 
 </section>
@@ -591,6 +605,13 @@ MAEB.”</span> November 12. <a href="https://bruno-hays.github.io/posts/maeb-nu
 </tbody>
 </table>
 <p>The degradation is very small, at most 0.5 points per language on the public datasets. Russian was not part of the training and does not move at all, which shows the model did not forget outside the languages it was trained on.</p>
+</section>
+<section id="related-posts" class="level2">
+<h2 class="anchored" data-anchor-id="related-posts">Related posts</h2>
+<ul>
+<li><a href="../email-reconstruction-cascade/">How to fix dictated email addresses lost in real transcripts, at the cost of a few tokens per address</a></li>
+<li><a href="../realtime-multilingual-asr-router/">Real-time multilingual ASR: route between small models</a></li>
+</ul>
 
 
 </section>
@@ -895,6 +916,13 @@ word, so the local part is "dupond". "arobase" -&gt; @, "point" -&gt; '.'.</code
 <section id="inline-replacement" class="level2">
 <h2 class="anchored" data-anchor-id="inline-replacement">Inline replacement</h2>
 <p>Because the tagger gives the position of every fragment, the reconstructed address replaces only the dictated words in the transcript, and the rest of the call is untouched. On calls without any email (averaging 10 minutes), the change in word error rate is 0.003%, and only 0.1% of them get a wrong replacement. On calls with an email, the spelled fragments, about 4 words at the median, collapse into one address token.</p>
+</section>
+<section id="related-posts" class="level2">
+<h2 class="anchored" data-anchor-id="related-posts">Related posts</h2>
+<ul>
+<li><a href="../qwen3-asr-phone-numbers/">Cutting Qwen3-ASR-1.7B’s phone-number errors by 25% with minimal forgetting</a></li>
+<li><a href="../realtime-multilingual-asr-router/">Real-time multilingual ASR: route between small models</a></li>
+</ul>
 
 
 </section>
@@ -1015,6 +1043,13 @@ August 20. <a href="https://bruno-hays.github.io/posts/email-reconstruction-casc
 <section id="scaling-to-more-languages" class="level2">
 <h2 class="anchored" data-anchor-id="scaling-to-more-languages">Scaling to more languages</h2>
 <p>Adding a language only means dropping in another public model. Any online transducer supported by sherpa-onnx works, so the approach can cover many languages without growing any single model or its per-stream CPU cost.</p>
+</section>
+<section id="related-posts" class="level2">
+<h2 class="anchored" data-anchor-id="related-posts">Related posts</h2>
+<ul>
+<li><a href="../more-than-8-speakers-realtime/">More than 8 speakers in real time: stacking Nemotron Diarization models</a></li>
+<li><a href="../qwen3-asr-phone-numbers/">Cutting Qwen3-ASR-1.7B’s phone-number errors by 25% with minimal forgetting</a></li>
+</ul>
 
 
 </section>

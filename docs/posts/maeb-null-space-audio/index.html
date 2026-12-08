@@ -77,6 +77,7 @@ ul.task-list li input[type="checkbox"] {
     "search-label": "Search"
   }
 }</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Audio embeddings forget the voice: recovering it from intermediate layers takes EmbeddingGemma-2 to rank 1 on MAEB", "description": "Audio embeddings keep what was said and drop the voice. Writing intermediate-layer features into unused dimensions takes EmbeddingGemma-2 from 49.3% to 54.4% on MAEB, rank 1, with no training.", "datePublished": "2026-11-12", "author": {"@type": "Person", "name": "Bruno Hays", "url": "https://bruno-hays.github.io/about.html"}, "mainEntityOfPage": "https://bruno-hays.github.io/posts/maeb-null-space-audio/", "image": "https://bruno-hays.github.io/posts/maeb-null-space-audio/thumbnail.png"}</script>
 
 
 <link rel="stylesheet" href="../../styles.css">
@@ -261,6 +262,13 @@ ul.task-list li input[type="checkbox"] {
 <li><strong>No Matryoshka truncation for audio.</strong> EmbeddingGemma-2 is trained so that its embedding can be cut to its first 512, 256 or 128 dimensions, for cheaper storage and search. The added acoustic part is spread over all 768 coordinates and only stays separate from the text directions when it is complete. Truncated audio embeddings would lose part of it, so audio needs all 768 dimensions.</li>
 </ul>
 <p>The model is on Hugging Face as <a href="https://huggingface.co/BrunoHays/embeddinggemma-2-nullspace-audio">BrunoHays/embeddinggemma-2-nullspace-audio</a>, with the per-task results for all 30 tasks. The official ranking is on the <a href="https://mteb-leaderboard.hf.space/benchmark/MAEB(v1)">MAEB leaderboard</a>.</p>
+</section>
+<section id="related-posts" class="level2">
+<h2 class="anchored" data-anchor-id="related-posts">Related posts</h2>
+<ul>
+<li><a href="../more-than-8-speakers-realtime/">More than 8 speakers in real time: stacking Nemotron Diarization models</a></li>
+<li><a href="../qwen3-asr-phone-numbers/">Cutting Qwen3-ASR-1.7B’s phone-number errors by 25% with minimal forgetting</a></li>
+</ul>
 
 
 </section>

@@ -77,6 +77,7 @@ ul.task-list li input[type="checkbox"] {
     "search-label": "Search"
   }
 }</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Real-time multilingual ASR: route between small models", "description": "Streaming ASR falls apart at language switches. Instead of scaling one multilingual model, route between ~100M monolingual ones and roll back when the language changes.", "datePublished": "2026-05-29", "author": {"@type": "Person", "name": "Bruno Hays", "url": "https://bruno-hays.github.io/about.html"}, "mainEntityOfPage": "https://bruno-hays.github.io/posts/realtime-multilingual-asr-router/", "image": "https://raw.githubusercontent.com/gladiaio/realtime-multilingual-asr-router/main/assets/code-switching.png"}</script>
 
 
 <link rel="stylesheet" href="../../styles.css">
@@ -258,6 +259,13 @@ ul.task-list li input[type="checkbox"] {
 <section id="scaling-to-more-languages" class="level2">
 <h2 class="anchored" data-anchor-id="scaling-to-more-languages">Scaling to more languages</h2>
 <p>Adding a language only means dropping in another public model. Any online transducer supported by sherpa-onnx works, so the approach can cover many languages without growing any single model or its per-stream CPU cost.</p>
+</section>
+<section id="related-posts" class="level2">
+<h2 class="anchored" data-anchor-id="related-posts">Related posts</h2>
+<ul>
+<li><a href="../more-than-8-speakers-realtime/">More than 8 speakers in real time: stacking Nemotron Diarization models</a></li>
+<li><a href="../qwen3-asr-phone-numbers/">Cutting Qwen3-ASR-1.7B’s phone-number errors by 25% with minimal forgetting</a></li>
+</ul>
 
 
 </section>

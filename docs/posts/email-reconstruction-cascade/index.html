@@ -77,6 +77,7 @@ ul.task-list li input[type="checkbox"] {
     "search-label": "Search"
   }
 }</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "How to fix dictated email addresses lost in real transcripts, at the cost of a few tokens per address", "description": "Callers spell, correct and dictate email addresses as words. A cascade that reconstructs the address costs a few tokens per address and recovers what plain ASR loses.", "datePublished": "2026-08-20", "author": {"@type": "Person", "name": "Bruno Hays", "url": "https://bruno-hays.github.io/about.html"}, "mainEntityOfPage": "https://bruno-hays.github.io/posts/email-reconstruction-cascade/", "image": "https://bruno-hays.github.io/posts/email-reconstruction-cascade/oob_accuracy.png"}</script>
 
 
 <link rel="stylesheet" href="../../styles.css">
@@ -445,6 +446,13 @@ word, so the local part is "dupond". "arobase" -&gt; @, "point" -&gt; '.'.</code
 <section id="inline-replacement" class="level2">
 <h2 class="anchored" data-anchor-id="inline-replacement">Inline replacement</h2>
 <p>Because the tagger gives the position of every fragment, the reconstructed address replaces only the dictated words in the transcript, and the rest of the call is untouched. On calls without any email (averaging 10 minutes), the change in word error rate is 0.003%, and only 0.1% of them get a wrong replacement. On calls with an email, the spelled fragments, about 4 words at the median, collapse into one address token.</p>
+</section>
+<section id="related-posts" class="level2">
+<h2 class="anchored" data-anchor-id="related-posts">Related posts</h2>
+<ul>
+<li><a href="../qwen3-asr-phone-numbers/">Cutting Qwen3-ASR-1.7B’s phone-number errors by 25% with minimal forgetting</a></li>
+<li><a href="../realtime-multilingual-asr-router/">Real-time multilingual ASR: route between small models</a></li>
+</ul>
 
 
 </section>
